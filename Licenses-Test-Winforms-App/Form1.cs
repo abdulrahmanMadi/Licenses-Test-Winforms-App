@@ -31,15 +31,136 @@ namespace Licenses_Test_Winforms_App
             };
             txtAppVersion.TextChanged += (_, _) => RefreshEffectiveUpdateVersionDisplay();
             SdkUpdateManager.UpdateAvailable += OnSdkProductUpdateAvailable;
+            SessionManager.HeartbeatSent += OnHeartbeatSent;
             SetupFormTooltips();
             ShowBuiltInPublicKey();
             RefreshEffectiveUpdateVersionDisplay();
             Shown += async (_, __) => await RunStartupLicenseCheckAsync();
             FormClosing += async (_, __) =>
             {
+                SessionManager.HeartbeatSent -= OnHeartbeatSent;
                 if (_licenseClient != null)
+                {
+                    _licenseClient.SessionDisconnected -= OnSessionDisconnected;
                     await _licenseClient.DisposeAsync();
+                }
             };
+        }
+
+        /// <summary>Set while the server cannot be reached or the session is being restored; cleared by the next good heartbeat.</summary>
+        private bool _sessionInterrupted;
+
+        /// <summary>
+        /// The SDK reports a lost session. When the server withdrew the license (revoked, expired, device blocked or
+        /// deactivated, Floating seat ended) the SDK has already unloaded it, so the app stops using its features;
+        /// otherwise the license stays loaded and the SDK keeps retrying.
+        /// </summary>
+        private void OnSessionDisconnected(object? sender, string message)
+        {
+            if (!ReferenceEquals(sender, _licenseClient))
+                return;
+
+            if (_licenseClient?.License == null)
+            {
+                ShowLicenseWithdrawn(message);
+                return;
+            }
+
+            if (message.Contains("ended from the LicenPro dashboard", StringComparison.OrdinalIgnoreCase))
+            {
+                // A device-based license keeps its activation; the SDK reconnects when the user validates again.
+                UpdateStatus("SESSION ENDED", Color.DarkOrange, message);
+                pnlStatus.BackColor = Color.FromArgb(255, 247, 237);
+                return;
+            }
+
+            _sessionInterrupted = true;
+            UpdateStatus("VALID — offline, retrying", Color.DarkOrange, message);
+            pnlStatus.BackColor = Color.FromArgb(255, 247, 237);
+        }
+
+        private void OnHeartbeatSent(object? sender, HeartbeatEventArgs e)
+        {
+            if (InvokeRequired)
+            {
+                BeginInvoke(() => OnHeartbeatSent(sender, e));
+                return;
+            }
+
+            if (!e.Success || !_sessionInterrupted || _licenseClient?.License == null)
+                return;
+
+            _sessionInterrupted = false;
+            UpdateStatus("VALID — back online", Color.Green, "The licensing server answers again and the session is connected.");
+            pnlStatus.BackColor = Color.FromArgb(220, 252, 231);
+        }
+
+        /// <summary>The server no longer lets this device use the license: say why and stop showing licensed features.</summary>
+        private void ShowLicenseWithdrawn(string? message)
+        {
+            _sessionInterrupted = false;
+            UpdateStatus(LicenseRefusalLabel(message), Color.DarkRed, FriendlyLicenseMessage(message));
+            pnlStatus.BackColor = Color.FromArgb(254, 202, 202);
+            lstFeatures.Items.Clear();
+            ClearLicenseDetailsPanel();
+            SdkUpdateManager.DisableAutoCheck();
+        }
+
+        /// <summary>
+        /// Plain text for the status codes the SDK passes through as the error message. LicenPro's own
+        /// sentences are shown as they are.
+        /// </summary>
+        internal static string FriendlyLicenseMessage(string? message)
+        {
+            if (string.IsNullOrWhiteSpace(message))
+                return "The license could not be validated.";
+
+            return message.Trim() switch
+            {
+                "MaxActivationsReached" =>
+                    "This license is already active on the maximum number of devices. Deactivate it on another device, or ask your vendor to free a slot, then try again.",
+                "MaxConcurrentSessionsReached" =>
+                    "All seats of this license are in use. Close the app on another device and try again.",
+                "DeviceBlocked" => "This device was blocked from using this license. Contact your vendor.",
+                "DeviceDeactivated" =>
+                    "This device was deactivated for this license. Validate again to activate it, or contact your vendor.",
+                "HardwareMismatch" => "This license is bound to a different device.",
+                "CredentialMismatch" => "This license is assigned to a different user.",
+                "LicenseExpired" => "This license has expired. Contact your vendor to renew it.",
+                "LicenseRevoked" or "Revoked" => "This license has been revoked. Contact your vendor.",
+                "BindingPending" => "This device is waiting for your vendor's approval.",
+                _ => message.Trim()
+            };
+        }
+
+        /// <summary>Short status label for a refusal, from LicenPro's code or sentence.</summary>
+        internal static string LicenseRefusalLabel(string? message)
+        {
+            var m = message ?? string.Empty;
+            if (m.Contains("blocked", StringComparison.OrdinalIgnoreCase)) return "BLOCKED";
+            if (m.Contains("deactivated", StringComparison.OrdinalIgnoreCase)) return "DEACTIVATED";
+            if (m.Contains("revoked", StringComparison.OrdinalIgnoreCase)) return "REVOKED";
+            if (m.Contains("expired", StringComparison.OrdinalIgnoreCase)) return "EXPIRED";
+            if (m.Contains("ended from the LicenPro dashboard", StringComparison.OrdinalIgnoreCase)) return "SESSION ENDED";
+            return "INVALID";
+        }
+
+        /// <summary>
+        /// A session connect the server refused because of the license or this device, as opposed to a network
+        /// failure: LicenPro's refusal sentences and status codes.
+        /// </summary>
+        internal static bool IsLicenseRefusal(string? message)
+        {
+            if (string.IsNullOrWhiteSpace(message))
+                return false;
+
+            string[] refusals =
+            {
+                "not active", "revoked", "blocked", "deactivated", "expired", "maximum number of activations",
+                "MaxActivationsReached", "seats for this license are in use", "MaxConcurrentSessionsReached",
+                "different device", "different user", "No license was found", "pending approval", "BindingPending"
+            };
+            return refusals.Any(r => message.Contains(r, StringComparison.OrdinalIgnoreCase));
         }
 
         private void SetupFormTooltips()
@@ -178,12 +299,31 @@ namespace Licenses_Test_Winforms_App
             lblPublicKey.ForeColor = SystemColors.ControlText;
             lblPublicKey.Text =
                 $"{keys.Count} key(s) built in from LicenPro.PublicKey.txt. SHA-256: {string.Join(", ", fingerprints)}\n" +
-                "Customers enter only their license key. Compare the fingerprint with the dashboard's RSA keys panel.";
+                "Customers never enter a public key: the first time they choose the license file they downloaded from the customer portal and type their license key. " +
+                "Compare the fingerprint with the dashboard's RSA keys panel.";
         }
 
         private const string BuiltInKeyResource = "LicenPro.PublicKey.txt";
 
         private async void btnValidate_Click(object? sender, EventArgs e)
+        {
+            // One validation at a time: a second click while the first runs started a second flow with its own
+            // popups.
+            if (!btnValidate.Enabled)
+                return;
+
+            btnValidate.Enabled = false;
+            try
+            {
+                await ValidateFromInputsAsync();
+            }
+            finally
+            {
+                btnValidate.Enabled = true;
+            }
+        }
+
+        private async Task ValidateFromInputsAsync()
         {
             if (string.IsNullOrWhiteSpace(txtLicenseKey.Text))
             {
@@ -202,7 +342,10 @@ namespace Licenses_Test_Winforms_App
 
             if (string.IsNullOrWhiteSpace(licensePath) || !File.Exists(licensePath))
             {
-                MessageBox.Show("Please select a license file.", "Required", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(
+                    "Choose the license file (.bin) you downloaded from the customer portal (My Licenses → Download License File). " +
+                    "It is needed only the first time; after that the app validates from its cache.",
+                    "License file required", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -224,6 +367,12 @@ namespace Licenses_Test_Winforms_App
                     await ReplaceLicenseClientAsync(cacheResult.Client);
                     UpdateStatus("VALID", Color.Green, "License validated successfully.");
                     pnlStatus.BackColor = Color.FromArgb(220, 252, 231);
+
+                    // The server answers the session before the app says "valid": a license it refuses (revoked,
+                    // suspended, no free seat) shows only the refusal, never "License Valid!" first.
+                    if (!await ConnectSessionAndReportAsync())
+                        return;
+
                     RefreshFeaturesList();
                     RefreshLicenseDetailsPanel();
 
@@ -234,8 +383,6 @@ namespace Licenses_Test_Winforms_App
                         "Valid", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                     ShowSubscriptionExpiryAlertIfNeeded(cacheResult.ValidationResult, useMessageBox: true);
-
-                    await ConnectSessionAndReportAsync();
                 }
                 else if (cacheResult.ValidationResult != null)
                 {
@@ -335,12 +482,13 @@ namespace Licenses_Test_Winforms_App
         }
 
         /// <summary>
-        /// Connects the license session and shows a failure in the status panel (the license itself stays valid).
+        /// Connects the license session. Returns false when the server refused the license (it is then shown as
+        /// withdrawn and unloaded); true when the session connected, or failed for another reason (shown in the status).
         /// </summary>
-        private async Task ConnectSessionAndReportAsync()
+        private async Task<bool> ConnectSessionAndReportAsync()
         {
             if (_licenseClient == null)
-                return;
+                return false;
 
             SessionConnectResult result;
             try
@@ -353,13 +501,23 @@ namespace Licenses_Test_Winforms_App
             }
 
             if (result.Success)
-                return;
+                return true;
+
+            // The license changed between the validation and the connect (revoked, device blocked or deactivated,
+            // no free slot): this device may not use it, so the status must not say VALID.
+            if (IsLicenseRefusal(result.Message))
+            {
+                ShowLicenseWithdrawn(result.Message);
+                await ReplaceLicenseClientAsync(null);
+                return false;
+            }
 
             UpdateStatus("VALID — session not connected", Color.DarkOrange,
                 string.IsNullOrWhiteSpace(result.Message)
                     ? "License is valid, but the session could not be connected."
                     : $"License is valid, but the session could not be connected: {result.Message}");
             pnlStatus.BackColor = Color.FromArgb(255, 247, 237);
+            return true;
         }
 
         private async void btnClear_Click(object? sender, EventArgs e)
@@ -376,10 +534,12 @@ namespace Licenses_Test_Winforms_App
                     disconnectFailed = true;
                 }
 
+                _licenseClient.SessionDisconnected -= OnSessionDisconnected;
                 await _licenseClient.DisposeAsync();
                 _licenseClient = null;
             }
 
+            _sessionInterrupted = false;
             SdkUpdateManager.DisableAutoCheck();
 
             txtLicenseFile.Text = "";
@@ -468,8 +628,14 @@ namespace Licenses_Test_Winforms_App
         private async Task ReplaceLicenseClientAsync(LicenseClient? newClient)
         {
             if (_licenseClient != null)
+            {
+                _licenseClient.SessionDisconnected -= OnSessionDisconnected;
                 await _licenseClient.DisposeAsync();
+            }
             _licenseClient = newClient;
+            if (_licenseClient != null)
+                _licenseClient.SessionDisconnected += OnSessionDisconnected;
+            _sessionInterrupted = false;
             RefreshEffectiveUpdateVersionDisplay();
             RefreshLicenseDetailsPanel();
             ApplyPeriodicProductUpdateCheck();
@@ -579,6 +745,7 @@ namespace Licenses_Test_Winforms_App
             var detail = string.IsNullOrWhiteSpace(result.ErrorMessage) ? f.DialogTitle : result.ErrorMessage;
             if (detail.Equals("Success", StringComparison.OrdinalIgnoreCase))
                 detail = "License not found.";
+            detail = FriendlyLicenseMessage(detail);
 
             UpdateStatus(f.StatusLabel, Color.FromArgb(f.StatusTextColorArgb), detail);
             pnlStatus.BackColor = Color.FromArgb(f.PanelBackgroundArgb);

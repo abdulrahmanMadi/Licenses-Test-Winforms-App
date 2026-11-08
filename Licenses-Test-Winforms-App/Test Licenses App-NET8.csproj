@@ -10,8 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- In-repo SDK until 1.9 is published on NuGet (licenpro.cache, SessionConnectResult, Task<bool> DisconnectAsync). -->
-    <PackageReference Include="LicenPro.SDK" Version="1.8.5" />
+    <!-- The LicenPro SDK from nuget.org. -->
+    <PackageReference Include="LicenPro.SDK" Version="1.13.0" />
   </ItemGroup>
 
 
