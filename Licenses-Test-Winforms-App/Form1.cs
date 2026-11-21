@@ -75,8 +75,10 @@ namespace Licenses_Test_Winforms_App
                 if (dialog.MovedLicenseKey == null)
                     return;
 
-                // The license now belongs to this device: validate it here (the license file is needed the first time).
+                // The license now belongs to this device: validate it here with the file the server sent for it.
                 txtLicenseKey.Text = dialog.MovedLicenseKey;
+                if (dialog.MovedLicenseFile != null)
+                    txtLicenseFile.Text = dialog.MovedLicenseFile;
                 if (!string.IsNullOrWhiteSpace(txtLicenseFile.Text) || LicenseCache.Exists())
                     await ValidateFromInputsAsync();
                 else

@@ -41,6 +41,9 @@ namespace Licenses_Test_Winforms_App
         /// <summary>The license key of the license that moved to this device, once the owner approved.</summary>
         public string? MovedLicenseKey { get; private set; }
 
+        /// <summary>Where the license file the server sent for this device was saved (SDK 1.16.1), or null.</summary>
+        public string? MovedLicenseFile { get; private set; }
+
         /// <param name="licenseKey">The license loaded on this device, or null when none is (a new device).</param>
         public MoveLicenseForm(string? licenseKey)
         {
@@ -103,7 +106,7 @@ namespace Licenses_Test_Winforms_App
             Controls.Add(Header());
 
             CancelButton = close;
-            ClientSize = new Size(560, 680);
+            ClientSize = new Size(560, 740); // room for the code and the whole "Important" box
             _btnRequest.Enabled = _licenseKey != null;
             _reason.Enabled = _licenseKey != null;
             _btnRequest.Click += async (_, _) => await RequestAsync();
@@ -154,6 +157,7 @@ namespace Licenses_Test_Winforms_App
                 if (result.IsSuccess)
                 {
                     MovedLicenseKey = result.LicenseKey;
+                    MovedLicenseFile = SaveLicenseFile(result.LicenseKey, result.NewLicenseData);
                     ShowStatus("The license moved to this device. Close this window to validate it here.", Success);
                     _btnComplete.Enabled = false;
                     return;
@@ -172,6 +176,22 @@ namespace Licenses_Test_Winforms_App
             {
                 SetBusy(false);
             }
+        }
+
+        /// <summary>
+        /// Saves the license file the server sent for this device (a file downloaded before 2026-11-10 named the old
+        /// device and is refused here), next to the app's other data. Null when the server sent none.
+        /// </summary>
+        private static string? SaveLicenseFile(string? licenseKey, byte[]? data)
+        {
+            if (data == null || data.Length == 0)
+                return null;
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BillCraft", "licenses");
+            Directory.CreateDirectory(folder);
+            var name = string.IsNullOrWhiteSpace(licenseKey) ? "license" : licenseKey[..Math.Min(8, licenseKey.Length)];
+            var path = Path.Combine(folder, $"{name}.bin");
+            File.WriteAllBytes(path, data);
+            return path;
         }
 
         private void SetBusy(bool busy, string? message = null)
