@@ -107,6 +107,21 @@ namespace Licenses_Test_Winforms_App
 
             CancelButton = close;
             ClientSize = new Size(560, 740); // room for the code and the whole "Important" box
+            // On a small screen (a 768 px VM) the window was taller than the work area and the Close button sat behind
+            // the taskbar; fit it, and the body scrolls.
+            Load += (_, _) =>
+            {
+                var area = Screen.FromControl(Owner ?? this).WorkingArea;
+                var chrome = Height - ClientSize.Height;
+                if (Height > area.Height)
+                    ClientSize = new Size(ClientSize.Width, area.Height - chrome);
+            };
+            Shown += (_, _) =>
+            {
+                var area = Screen.FromControl(this).WorkingArea;
+                if (Bottom > area.Bottom)
+                    Top = Math.Max(area.Top, area.Bottom - Height);
+            };
             _btnRequest.Enabled = _licenseKey != null;
             _reason.Enabled = _licenseKey != null;
             _btnRequest.Click += async (_, _) => await RequestAsync();
