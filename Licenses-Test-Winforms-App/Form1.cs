@@ -34,6 +34,7 @@ namespace Licenses_Test_Winforms_App
             SessionManager.HeartbeatSent += OnHeartbeatSent;
             AddMoveLicenseButton();
             AddCreditsButton();
+            AddAiAssistantButton();
             SetupFormTooltips();
             ShowBuiltInPublicKey();
             RefreshEffectiveUpdateVersionDisplay();
@@ -109,6 +110,33 @@ namespace Licenses_Test_Winforms_App
             button.Click += (_, _) =>
             {
                 using var dialog = new CreditsForm(_licenseClient);
+                dialog.ShowDialog(this);
+            };
+            Controls.Add(button);
+        }
+
+        /// <summary>
+        /// "AI assistant" (2026-11-23, SDK 1.17): the AI tokens the app uses, reported to the vendor's usage counter for
+        /// this license. Any license type; the vendor allows it per product.
+        /// </summary>
+        private void AddAiAssistantButton()
+        {
+            var button = new Button
+            {
+                Name = "btnAiAssistant",
+                Text = "✦  AI assistant...",
+                Location = new Point(750, 543),
+                Size = new Size(260, 28),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                ForeColor = Color.FromArgb(124, 58, 237),
+                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            button.FlatAppearance.BorderColor = Color.FromArgb(221, 214, 254);
+            button.Click += (_, _) =>
+            {
+                using var dialog = new AiAssistantForm(_licenseClient);
                 dialog.ShowDialog(this);
             };
             Controls.Add(button);
