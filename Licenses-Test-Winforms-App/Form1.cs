@@ -33,6 +33,7 @@ namespace Licenses_Test_Winforms_App
             SdkUpdateManager.UpdateAvailable += OnSdkProductUpdateAvailable;
             SessionManager.HeartbeatSent += OnHeartbeatSent;
             AddMoveLicenseButton();
+            AddCreditsButton();
             SetupFormTooltips();
             ShowBuiltInPublicKey();
             RefreshEffectiveUpdateVersionDisplay();
@@ -83,6 +84,32 @@ namespace Licenses_Test_Winforms_App
                     await ValidateFromInputsAsync();
                 else
                     UpdateStatus("License moved", Color.Green, "Choose the license file (.bin) and press Validate to use the license on this device.");
+            };
+            Controls.Add(button);
+        }
+
+        /// <summary>
+        /// "Credits &amp; usage" (2026-11-23): balance and metered uses for a Credit-Based or Usage-Based license.
+        /// </summary>
+        private void AddCreditsButton()
+        {
+            var button = new Button
+            {
+                Name = "btnCredits",
+                Text = "◔  Credits && usage...",
+                Location = new Point(490, 543),
+                Size = new Size(250, 28),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.White,
+                ForeColor = Color.FromArgb(59, 130, 246),
+                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            button.FlatAppearance.BorderColor = Color.FromArgb(191, 219, 254);
+            button.Click += (_, _) =>
+            {
+                using var dialog = new CreditsForm(_licenseClient);
+                dialog.ShowDialog(this);
             };
             Controls.Add(button);
         }
