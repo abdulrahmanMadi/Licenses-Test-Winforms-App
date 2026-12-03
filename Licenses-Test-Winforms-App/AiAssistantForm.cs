@@ -142,12 +142,17 @@ namespace Licenses_Test_Winforms_App
                 var chrome = Height - ClientSize.Height;
                 if (Height > area.Height)
                     ClientSize = new Size(ClientSize.Width, area.Height - chrome);
+                // The first control in tab order sits low in the scrolling body (controls are added bottom-up), so a
+                // shortened window would open scrolled down past the question: start on the question instead.
+                if (_prompt.Enabled)
+                    ActiveControl = _prompt;
             };
             Shown += async (_, _) =>
             {
                 var area = Screen.FromControl(this).WorkingArea;
                 if (Bottom > area.Bottom)
                     Top = Math.Max(area.Top, area.Bottom - Height);
+                body.AutoScrollPosition = Point.Empty;
                 await RefreshTotalsAsync();
             };
 
@@ -379,25 +384,35 @@ namespace Licenses_Test_Winforms_App
 
         private static Control InfoBox()
         {
+            const string text =
+                "•  This is not the license's credits: the app reports the AI tokens it used, and the vendor bills from them.\n" +
+                "•  Works with any license type. The vendor turns it on per product.\n" +
+                "•  Each answer has its own event id, so sending it again never counts twice.\n" +
+                "•  The answers here are simulated; the token counts are what a model would report.";
             var box = new Panel
             {
-                Dock = DockStyle.Top, Height = 108, Padding = new Padding(14, 10, 14, 10), BackColor = PrimarySoft,
+                Dock = DockStyle.Top, Height = InfoBoxHeight(text), Padding = new Padding(14, 10, 14, 10), BackColor = PrimarySoft,
                 BorderStyle = BorderStyle.FixedSingle
             };
-            box.Controls.Add(new Label
-            {
-                Dock = DockStyle.Fill, ForeColor = Color.FromArgb(76, 29, 149),
-                Text = "•  This is not the license's credits: the app reports the AI tokens it used, and the vendor bills from them.\n" +
-                       "•  Works with any license type. The vendor turns it on per product.\n" +
-                       "•  Each answer has its own event id, so sending it again never counts twice.\n" +
-                       "•  The answers here are simulated; the token counts are what a model would report."
-            });
+            box.Controls.Add(new Label { Dock = DockStyle.Fill, ForeColor = Color.FromArgb(76, 29, 149), Text = text });
             box.Controls.Add(new Label
             {
                 Dock = DockStyle.Top, Height = 20, Text = "How AI usage is counted", Font = new Font("Segoe UI", 9F, FontStyle.Bold),
                 ForeColor = Color.FromArgb(76, 29, 149)
             });
             return box;
+        }
+
+        /// <summary>
+        /// Height that fits the info box's text at the body's width (600 px window, 24 px body padding, 14 px box
+        /// padding, a scrollbar): a fixed height cut the last line off once the text wrapped.
+        /// </summary>
+        internal static int InfoBoxHeight(string text)
+        {
+            using var font = new Font("Segoe UI", 9F);
+            var textWidth = 600 - 2 * 24 - 2 * 14 - 2 - SystemInformation.VerticalScrollBarWidth;
+            var textHeight = TextRenderer.MeasureText(text, font, new Size(textWidth, 0), TextFormatFlags.WordBreak).Height;
+            return 10 + 20 + textHeight + 10 + 6;
         }
 
         private static Control SectionTitle(string title, string description)

@@ -112,12 +112,16 @@ namespace Licenses_Test_Winforms_App
                 var chrome = Height - ClientSize.Height;
                 if (Height > area.Height)
                     ClientSize = new Size(ClientSize.Width, area.Height - chrome);
+                // Start at the top of the scrolling body (the first control in tab order sits low in it).
+                if (_feature.Enabled)
+                    ActiveControl = _feature;
             };
             Shown += async (_, _) =>
             {
                 var area = Screen.FromControl(this).WorkingArea;
                 if (Bottom > area.Bottom)
                     Top = Math.Max(area.Top, area.Bottom - Height);
+                body.AutoScrollPosition = Point.Empty;
                 await RefreshBalanceAsync();
             };
 
@@ -298,18 +302,16 @@ namespace Licenses_Test_Winforms_App
 
         private static Control InfoBox()
         {
+            const string text =
+                "•  Using a feature needs the internet: the server decides the cost and keeps the balance.\n" +
+                "•  A plan can add credits every period; the vendor can also add credits that expire on a date.\n" +
+                "•  Credits that expire first are used first.";
             var box = new Panel
             {
-                Dock = DockStyle.Top, Height = 92, Padding = new Padding(14, 10, 14, 10), BackColor = Color.FromArgb(239, 246, 255),
-                BorderStyle = BorderStyle.FixedSingle
+                Dock = DockStyle.Top, Height = AiAssistantForm.InfoBoxHeight(text), Padding = new Padding(14, 10, 14, 10),
+                BackColor = Color.FromArgb(239, 246, 255), BorderStyle = BorderStyle.FixedSingle
             };
-            box.Controls.Add(new Label
-            {
-                Dock = DockStyle.Fill, ForeColor = Color.FromArgb(30, 64, 175),
-                Text = "•  Using a feature needs the internet: the server decides the cost and keeps the balance.\n" +
-                       "•  A plan can add credits every period; the vendor can also add credits that expire on a date.\n" +
-                       "•  Credits that expire first are used first."
-            });
+            box.Controls.Add(new Label { Dock = DockStyle.Fill, ForeColor = Color.FromArgb(30, 64, 175), Text = text });
             box.Controls.Add(new Label
             {
                 Dock = DockStyle.Top, Height = 20, Text = "How the balance works", Font = new Font("Segoe UI", 9F, FontStyle.Bold),
