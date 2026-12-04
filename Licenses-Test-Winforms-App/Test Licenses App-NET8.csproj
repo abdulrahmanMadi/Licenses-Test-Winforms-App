@@ -11,7 +11,7 @@
 
   <ItemGroup>
     <!-- The LicenPro SDK from nuget.org. -->
-    <PackageReference Include="LicenPro.SDK" Version="1.17.0" />
+    <PackageReference Include="LicenPro.SDK" Version="1.18.0" />
   </ItemGroup>
 
 
