@@ -29,6 +29,8 @@ namespace Licenses_Test_Winforms_App
             TextAlign = ContentAlignment.MiddleLeft
         };
         private readonly Label _balanceHint = new() { Dock = DockStyle.Top, Height = 22, ForeColor = Muted };
+        /// <summary>SDK 1.18: the license's meter plan, its allowance left this period and the next renewal.</summary>
+        private readonly Label _plan = new() { Dock = DockStyle.Top, Height = 22, ForeColor = Primary, Visible = false, UseMnemonic = false };
         private readonly TextBox _feature = new() { Text = "pdf-export", Dock = DockStyle.Fill };
         private readonly NumericUpDown _quantity = new() { Minimum = 1, Maximum = 1000, Value = 1, Dock = DockStyle.Fill };
         private readonly Button _btnUse = PrimaryButton("Use", Primary);
@@ -81,6 +83,7 @@ namespace Licenses_Test_Winforms_App
             body.Controls.Add(Spacer(10));
             body.Controls.Add(Divider());
             body.Controls.Add(Spacer(6));
+            body.Controls.Add(_plan);
             body.Controls.Add(_balanceHint);
             body.Controls.Add(_balance);
             body.Controls.Add(new Label { Text = "Balance", Font = new Font("Segoe UI", 9F, FontStyle.Bold), Dock = DockStyle.Top, Height = 20, ForeColor = Muted });
@@ -154,6 +157,7 @@ namespace Licenses_Test_Winforms_App
                 if (!string.IsNullOrWhiteSpace(result.BalanceUnitLabel))
                     _unit = result.BalanceUnitLabel!;
                 ShowBalance(result.Balance, result.IsLowBalance, result.LowBalanceThreshold);
+                ShowPlan(result.PlanName, result.AllowanceRemaining, result.AllowanceAmount, result.NextRenewalAt);
             }
             catch (Exception ex)
             {
@@ -194,6 +198,16 @@ namespace Licenses_Test_Winforms_App
                     AddHistory(feature, quantity, 0, null, "refused: balance too low");
                     await RefreshBalanceAsync();
                 }
+                else if (result.ErrorCode == "DeviceNotActivated")
+                {
+                    SetStatus("This PC is not activated for this license, so it cannot use credits. Validate the license on this PC first.", Danger);
+                    AddHistory(feature, quantity, 0, null, "refused: device not activated");
+                }
+                else if (result.ErrorCode == "UnverifiedResponse")
+                {
+                    SetStatus("The licensing server's answer could not be verified, so the feature was not unlocked.", Danger);
+                    AddHistory(feature, quantity, 0, null, "refused: answer not verified");
+                }
                 else
                 {
                     SetStatus($"Refused: {result.Message} ({result.ErrorCode})", Danger);
@@ -220,6 +234,24 @@ namespace Licenses_Test_Winforms_App
                     ? $"Low balance (alert at {Num(threshold ?? 0)} {_unit})."
                     : "The server holds the balance; it is shared by every device on this license.";
             _balanceHint.ForeColor = balance <= 0 ? Danger : low ? Warning : Muted;
+        }
+
+        /// <summary>"Plan: Pro monthly  ·  640 of 1,000 left this period  ·  renews 1 Jan 2027" (SDK 1.18).</summary>
+        private void ShowPlan(string? planName, decimal? remaining, decimal? allowance, DateTime? nextRenewal)
+        {
+            if (string.IsNullOrWhiteSpace(planName))
+            {
+                _plan.Visible = false;
+                return;
+            }
+
+            var parts = new List<string> { $"Plan: {planName}" };
+            if (allowance is > 0)
+                parts.Add($"{Num(remaining ?? 0)} of {Num(allowance.Value)} left this period");
+            if (nextRenewal is { } renews)
+                parts.Add($"renews {renews.ToLocalTime().ToString("d MMM yyyy", CultureInfo.CurrentCulture)}");
+            _plan.Text = string.Join("  ·  ", parts);
+            _plan.Visible = true;
         }
 
         private void AddHistory(string feature, int quantity, decimal cost, decimal? left, string note)
