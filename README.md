@@ -5,15 +5,6 @@ Run it with your own LicenPro account to try your licenses, then copy the code y
 
 ![The sample app](docs/app.png)
 
-## Before you start
-
-You need:
-
-1. Windows 10 or 11.
-2. [Visual Studio 2022](https://visualstudio.microsoft.com/downloads/) with **.NET desktop development**, or the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
-3. A LicenPro account: [www.licenpro.tech](https://www.licenpro.tech).
-4. A product and a license in your account. New here? Follow [first product](https://docs.licenpro.tech/first-product), then [first license](https://docs.licenpro.tech/first-license).
-
 ## Setup (once)
 
 ### Step 1. Get the code
