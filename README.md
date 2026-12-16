@@ -1,105 +1,43 @@
 # LicenPro WinForms Sample
 
-A small Windows app that shows how to protect your .NET app with [LicenPro](https://www.licenpro.tech).
-Run it with your own LicenPro account to try your licenses, then copy the code you need into your app.
+A Windows app for testing your LicenPro licenses. You create the product and the license on the
+[LicenPro website](https://www.licenpro.tech) first, then test the license here.
 
 ![The sample app](docs/app.png)
 
-## Setup (once)
+## 1. On the LicenPro website
 
-### Step 1. Get the code
+1. Sign in and create a **product**.
+2. Create a **license** for it. Copy the **license key** and press **Download License File** (`.bin`).
+3. In the product, open **Settings > License signing keys (RSA)** and copy **Public key (Base64)**.
+4. Open **Account Settings > API Keys**, press **Generate API Key** and copy the key.
 
-Press **Code > Download ZIP** on this page and unzip it. Or use Git:
+## 2. In this project (once)
 
-```bash
-git clone https://github.com/abdulrahmanMadi/Licenses-Test-Winforms-App.git
-```
+Download the code (**Code > Download ZIP**) and open the inner folder `Licenses-Test-Winforms-App`.
 
-Open the inner folder `Licenses-Test-Winforms-App`, the one with `Form1.cs`. Steps 2 and 3 happen there.
+| Copy this file | Name the copy | Put in it |
+| --- | --- | --- |
+| `licenpro.settings.example.json` | `licenpro.settings.json` | Your API key, in `ApiKey` |
+| `LicenPro.PublicKey.example.txt` | `LicenPro.PublicKey.txt` | Your public key, in place of the last line |
 
-### Step 2. Add your API key
+Then open `Licenses-Test-Winforms-App.sln` in Visual Studio 2022 and press **F5**.
 
-The app uses this key to talk to LicenPro.
+## 3. Test the license
 
-1. In the dashboard, open **Account Settings > API Keys** and press **Generate API Key**. Copy the key.
-2. Copy the file `licenpro.settings.example.json` and name the copy `licenpro.settings.json`.
-3. Open the copy and replace the text in `ApiKey` with your key:
+1. Press **Browse...** and choose the license file (`.bin`).
+2. Paste the license key.
+3. Press **Validate License**. **VALID** in green means it works.
 
-```json
-"LicensingSecrets": {
-  "ApiKey": "paste your API key here"
-}
-```
-
-### Step 3. Add your product's public key
-
-The app uses this key to check that a license is genuine. It is not a secret.
-
-1. In the dashboard, open your product, then **Settings > License signing keys (RSA)**. Copy **Public key (Base64)**.
-2. Copy the file `LicenPro.PublicKey.example.txt` and name the copy `LicenPro.PublicKey.txt`.
-3. Open the copy and replace the last line, `PASTE_YOUR_PRODUCT_PUBLIC_KEY_HERE`, with your key.
-
-Git ignores both of your files, so your keys stay on your computer.
-
-### Step 4. Run the app
-
-Open `Licenses-Test-Winforms-App.sln` in Visual Studio and press **F5**. Or run this in the inner folder:
-
-```powershell
-dotnet run
-```
-
-The box **Product Public Key** should say that your key is built into the app.
-
-## Try a license
-
-1. In the dashboard, open your license. Copy the **license key** and press **Download License File**.
-2. In the app, press **Browse...** and choose the file you downloaded (`.bin`).
-3. Paste the license key.
-4. Press **Validate License**.
-
-**VALID** in green means the license works. To try another license of the same product, repeat these four steps.
-
-## What you can try
-
-| Feature | How |
-| --- | --- |
-| Online validation | Press **Validate License** while connected |
-| Start from the saved license | Validate once, then press **Validate from Cache** |
-| Renew, suspend or revoke | Change the license in the dashboard, then validate again |
-| Device limit | Use the same license on a second computer |
-| Features per license | Assign features in the dashboard; they appear under **Assigned Features** |
-| End a live session | Validate, then end the session from the dashboard |
-| Move to another computer | **Move license to another device...** (Node-Locked licenses) |
-| Credits and usage | **Credits & usage...** (Credit-Based and Usage-Based licenses) |
-| AI token usage | **AI token usage...** counts the AI tokens your app uses for each license (the answers are simulated) |
-| One-click updates | Publish a newer release, then press **Check for updates** |
+Change the license on the website (renew, suspend, revoke, device limit), then validate again to see the result here.
+You can also test moving a license to another computer, credits, AI token usage and app updates.
 
 ## If something does not work
 
-| What you see | What to do |
+| Message | Fix |
 | --- | --- |
-| "Your product's public key is missing" | Repeat step 3, then run the app again |
-| "Missing API key" | Check that `licenpro.settings.json` exists and that `ApiKey` is inside `LicensingSecrets` |
-| "Invalid API key" | Copy the key again, or generate a new one |
-| A good license is refused | Check that the public key is from the same product as the license |
-| "Maximum number of devices" | Deactivate a device in the dashboard, or raise the device limit |
+| Public key is missing | Check `LicenPro.PublicKey.txt`, then run the app again |
+| Missing or invalid API key | Check `ApiKey` in `licenpro.settings.json` |
+| A good license is refused | Use the public key of the same product |
 
-If Windows hides file extensions, check that your file is not named `LicenPro.PublicKey.txt.txt`.
-
-## Where to look in the code
-
-| File | What it shows |
-| --- | --- |
-| `Program.cs` | Starting the SDK |
-| `Form1.cs` | Validating a license, showing its details, reacting to a lost session |
-| `UpdatePromptForm.cs` | Downloading, checking and installing an update |
-| `MoveLicenseForm.cs` | Moving a license to another computer |
-| `CreditsForm.cs` | Reading the balance and using credits |
-| `AiTokenUsageForm.cs` | Reporting the AI tokens your app uses |
-
-Built with .NET 8 and [LicenPro.SDK](https://www.nuget.org/packages/LicenPro.SDK) 1.18.0.
-
-## Learn more
-
-[Quick start](https://docs.licenpro.tech/quick-start) · [WinForms guide](https://docs.licenpro.tech/sdk/winforms) · [Updates](https://docs.licenpro.tech/sdk/auto-updates) · [All docs](https://docs.licenpro.tech)
+Built with .NET 8 and [LicenPro.SDK](https://www.nuget.org/packages/LicenPro.SDK). Help: [docs.licenpro.tech](https://docs.licenpro.tech)
