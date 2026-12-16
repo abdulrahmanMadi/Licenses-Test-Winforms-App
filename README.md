@@ -81,7 +81,7 @@ The box **Product Public Key** should say that your key is built into the app.
 | End a live session | Validate, then end the session from the dashboard |
 | Move to another computer | **Move license to another device...** (Node-Locked licenses) |
 | Credits and usage | **Credits & usage...** (Credit-Based and Usage-Based licenses) |
-| AI token reporting | **AI assistant...** (the replies are simulated) |
+| AI token usage | **AI token usage...** counts the AI tokens your app uses for each license (the answers are simulated) |
 | One-click updates | Publish a newer release, then press **Check for updates** |
 
 ## If something does not work
@@ -105,7 +105,7 @@ If Windows hides file extensions, check that your file is not named `LicenPro.Pu
 | `UpdatePromptForm.cs` | Downloading, checking and installing an update |
 | `MoveLicenseForm.cs` | Moving a license to another computer |
 | `CreditsForm.cs` | Reading the balance and using credits |
-| `AiAssistantForm.cs` | Reporting AI tokens |
+| `AiTokenUsageForm.cs` | Reporting the AI tokens your app uses |
 
 Built with .NET 8 and [LicenPro.SDK](https://www.nuget.org/packages/LicenPro.SDK) 1.18.0.
 

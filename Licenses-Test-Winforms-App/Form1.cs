@@ -34,7 +34,7 @@ namespace Licenses_Test_Winforms_App
             SessionManager.HeartbeatSent += OnHeartbeatSent;
             AddMoveLicenseButton();
             AddCreditsButton();
-            AddAiAssistantButton();
+            AddAiTokenUsageButton();
             SetupFormTooltips();
             ShowBuiltInPublicKey();
             RefreshEffectiveUpdateVersionDisplay();
@@ -116,15 +116,15 @@ namespace Licenses_Test_Winforms_App
         }
 
         /// <summary>
-        /// "AI assistant": the AI tokens the app uses, reported to the vendor's usage counter for
+        /// "AI token usage": the AI tokens the app uses, reported to the vendor's usage counter for
         /// this license. Any license type; the vendor allows it per product.
         /// </summary>
-        private void AddAiAssistantButton()
+        private void AddAiTokenUsageButton()
         {
             var button = new Button
             {
-                Name = "btnAiAssistant",
-                Text = "✦  AI assistant...",
+                Name = "btnAiTokenUsage",
+                Text = "✦  AI token usage...",
                 Location = new Point(750, 543),
                 Size = new Size(260, 28),
                 FlatStyle = FlatStyle.Flat,
@@ -136,7 +136,7 @@ namespace Licenses_Test_Winforms_App
             button.FlatAppearance.BorderColor = Color.FromArgb(221, 214, 254);
             button.Click += (_, _) =>
             {
-                using var dialog = new AiAssistantForm(_licenseClient);
+                using var dialog = new AiTokenUsageForm(_licenseClient);
                 dialog.ShowDialog(this);
             };
             Controls.Add(button);

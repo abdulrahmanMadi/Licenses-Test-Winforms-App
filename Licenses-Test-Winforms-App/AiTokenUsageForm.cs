@@ -7,13 +7,13 @@ using LicenPro.SDK;
 namespace Licenses_Test_Winforms_App
 {
     /// <summary>
-    /// "AI assistant" window. Shows the other way to count usage: not the license's own
-    /// credits, but the AI tokens the app's assistant uses, reported to the vendor's LicenPro usage counter for this
+    /// "AI token usage" window. Shows the other way to count usage: not the license's own
+    /// credits, but the AI tokens the app uses, reported to the vendor's LicenPro usage counter for this
     /// license. Works with every license type. The vendor turns it on under Product &gt; Usage API &gt; Settings
     /// ("Let the app report usage"). LicenPro counts and reports; the vendor bills from the numbers.
-    /// The assistant's replies are simulated in this sample; the token counts are what a model would report.
+    /// The answers are simulated in this sample; the token counts are what a model would report.
     /// </summary>
-    internal sealed class AiAssistantForm : Form
+    internal sealed class AiTokenUsageForm : Form
     {
         private static readonly Color Primary = Color.FromArgb(124, 58, 237);
         private static readonly Color PrimarySoft = Color.FromArgb(245, 243, 255);
@@ -23,7 +23,7 @@ namespace Licenses_Test_Winforms_App
         private static readonly Color Danger = Color.FromArgb(220, 38, 38);
         private static readonly Color Warning = Color.FromArgb(180, 83, 9);
 
-        /// <summary>Simulated prompt overhead (instructions the assistant always sends), in tokens.</summary>
+        /// <summary>Simulated prompt overhead (instructions an AI feature always sends), in tokens.</summary>
         private const int SystemPromptTokens = 180;
 
         private readonly LicenseClient? _client;
@@ -63,11 +63,11 @@ namespace Licenses_Test_Winforms_App
         private readonly List<UsageEvent> _unsent = new();
 
         /// <param name="client">The validated license client, or null when no license is loaded.</param>
-        public AiAssistantForm(LicenseClient? client)
+        public AiTokenUsageForm(LicenseClient? client)
         {
             _client = client;
 
-            Text = "AI assistant";
+            Text = "AI token usage";
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = false;
@@ -109,7 +109,7 @@ namespace Licenses_Test_Winforms_App
             body.Controls.Add(Spacer(6));
             body.Controls.Add(AskRow());
             body.Controls.Add(_prompt);
-            body.Controls.Add(SectionTitle("Ask the assistant", "Each answer uses tokens. The app reports them for this license right after the answer."));
+            body.Controls.Add(SectionTitle("Try it with a sample question", "The answer is simulated. Its tokens are reported to LicenPro for this license."));
 
             var footer = new FlowLayoutPanel
             {
@@ -163,7 +163,7 @@ namespace Licenses_Test_Winforms_App
             if (client?.License == null)
             {
                 _btnAsk.Enabled = _btnRefresh.Enabled = _prompt.Enabled = _model.Enabled = false;
-                SetStatus("Validate a license first: the assistant reports its usage for that license.", Muted);
+                SetStatus("Validate a license first: the tokens are reported for that license.", Muted);
             }
         }
 
@@ -174,13 +174,13 @@ namespace Licenses_Test_Winforms_App
             var prompt = _prompt.Text.Trim();
             if (prompt.Length == 0)
             {
-                SetStatus("Type a question for the assistant.", Danger);
+                SetStatus("Type a question first.", Danger);
                 return;
             }
 
             var model = (string)_model.SelectedItem!;
             _btnAsk.Enabled = false;
-            SetStatus("The assistant is writing...", Muted);
+            SetStatus("Preparing the sample answer...", Muted);
             await Task.Delay(400);
             var (reply, inputTokens, outputTokens) = Simulate(model, prompt);
             _reply.Text = reply;
@@ -370,10 +370,10 @@ namespace Licenses_Test_Winforms_App
                 Text = "✦", Font = new Font("Segoe UI Symbol", 16F, FontStyle.Bold), ForeColor = Primary, BackColor = PrimarySoft,
                 Size = new Size(44, 44), Location = new Point(24, 14), TextAlign = ContentAlignment.MiddleCenter
             };
-            var title = new Label { Text = "AI assistant", UseMnemonic = false, Font = new Font("Segoe UI", 12F, FontStyle.Bold), AutoSize = true, Location = new Point(80, 14) };
+            var title = new Label { Text = "AI token usage", UseMnemonic = false, Font = new Font("Segoe UI", 12F, FontStyle.Bold), AutoSize = true, Location = new Point(80, 14) };
             var subtitle = new Label
             {
-                Text = "The AI tokens it uses are counted for this license",
+                Text = "Counts the AI tokens your app uses for each license",
                 ForeColor = Muted, AutoSize = true, Location = new Point(81, 40)
             };
             header.Controls.Add(icon);

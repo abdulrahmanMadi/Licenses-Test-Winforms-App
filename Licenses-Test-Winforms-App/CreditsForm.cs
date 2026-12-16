@@ -340,7 +340,7 @@ namespace Licenses_Test_Winforms_App
                 "•  Credits that expire first are used first.";
             var box = new Panel
             {
-                Dock = DockStyle.Top, Height = AiAssistantForm.InfoBoxHeight(text), Padding = new Padding(14, 10, 14, 10),
+                Dock = DockStyle.Top, Height = AiTokenUsageForm.InfoBoxHeight(text), Padding = new Padding(14, 10, 14, 10),
                 BackColor = Color.FromArgb(239, 246, 255), BorderStyle = BorderStyle.FixedSingle
             };
             box.Controls.Add(new Label { Dock = DockStyle.Fill, ForeColor = Color.FromArgb(30, 64, 175), Text = text });
