@@ -29,7 +29,7 @@ namespace Licenses_Test_Winforms_App
             TextAlign = ContentAlignment.MiddleLeft
         };
         private readonly Label _balanceHint = new() { Dock = DockStyle.Top, Height = 22, ForeColor = Muted };
-        /// <summary>SDK 1.18: the license's meter plan, its allowance left this period and the next renewal.</summary>
+        /// <summary>The license's meter plan, its allowance left this period and the next renewal.</summary>
         private readonly Label _plan = new() { Dock = DockStyle.Top, Height = 22, ForeColor = Primary, Visible = false, UseMnemonic = false };
         private readonly TextBox _feature = new() { Text = "pdf-export", Dock = DockStyle.Fill };
         private readonly NumericUpDown _quantity = new() { Minimum = 1, Maximum = 1000, Value = 1, Dock = DockStyle.Fill };
@@ -236,7 +236,7 @@ namespace Licenses_Test_Winforms_App
             _balanceHint.ForeColor = balance <= 0 ? Danger : low ? Warning : Muted;
         }
 
-        /// <summary>"Plan: Pro monthly  ·  640 of 1,000 left this period  ·  renews 1 Jan 2027" (SDK 1.18).</summary>
+        /// <summary>"Plan: Pro monthly  ·  640 of 1,000 left this period  ·  renews 1 Jan 2027".</summary>
         private void ShowPlan(string? planName, decimal? remaining, decimal? allowance, DateTime? nextRenewal)
         {
             if (string.IsNullOrWhiteSpace(planName))

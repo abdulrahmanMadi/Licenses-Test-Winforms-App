@@ -51,7 +51,7 @@ namespace Licenses_Test_Winforms_App
         }
 
         /// <summary>
-        /// "Move license to another device" (Node-Locked, SDK 1.16): the old device gets a code, the new device enters it,
+        /// "Move license to another device" (Node-Locked): the old device gets a code, the new device enters it,
         /// and the product owner approves the move on the license page.
         /// </summary>
         private void AddMoveLicenseButton()
@@ -284,7 +284,7 @@ namespace Licenses_Test_Winforms_App
                 "The product public key is built into the app by its developer; the customer never enters it. " +
                 "This sample embeds LicenPro.PublicKey.txt (git-ignored; copy LicenPro.PublicKey.example.txt) at build time.");
             T(lblPublicKey,
-                "Get the key from Dashboard → Product → Settings → RSA keys → Build into your app. One key per line to test several products.");
+                "Get the key from Dashboard → Product → Settings → License signing keys (RSA) → Build into your app. One key per line to test several products.");
 
             T(grpCredentials, "The license key string exactly as shown in the dashboard (used with the file for online validation).");
             T(lblLicenseKey, "Same key you copy from the license record; required for online validation and cache unlock.");
@@ -372,19 +372,15 @@ namespace Licenses_Test_Winforms_App
                     text = new StreamReader(stream).ReadToEnd();
             }
 
-            var keys = (text ?? string.Empty)
-                .Split('\n')
-                .Select(line => line.Trim())
-                .Where(line => line.Length > 0 && !line.StartsWith('#'))
-                .ToList();
-
+            var keys = ReadKeys(text);
             if (keys.Count == 0)
             {
                 lblPublicKey.ForeColor = Color.Firebrick;
                 lblPublicKey.Text =
-                    "No product public key is built into this build, so licenses cannot be validated.\n" +
-                    "Copy LicenPro.PublicKey.example.txt to LicenPro.PublicKey.txt, paste the key from " +
-                    "Dashboard → Product → Settings → RSA keys → Build into your app, and rebuild.";
+                    "Your product's public key is missing, so this app cannot check licenses yet.\n" +
+                    "1. Copy LicenPro.PublicKey.example.txt as LicenPro.PublicKey.txt.\n" +
+                    "2. Paste your product's public key in it.\n" +
+                    "3. Run the app again. The README shows each step.";
                 return;
             }
 
@@ -397,15 +393,33 @@ namespace Licenses_Test_Winforms_App
                 }
                 catch (FormatException)
                 {
-                    return "not a Base64 key";
+                    return "this is not a valid key";
                 }
             });
 
             lblPublicKey.ForeColor = SystemColors.ControlText;
             lblPublicKey.Text =
-                $"{keys.Count} key(s) built in from LicenPro.PublicKey.txt. SHA-256: {string.Join(", ", fingerprints)}\n" +
-                "Customers never enter a public key: the first time they choose the license file they downloaded from the customer portal and type their license key. " +
-                "Compare the fingerprint with the dashboard's RSA keys panel.";
+                (keys.Count == 1 ? "✓ Your product's public key is built into this app.\n" : $"✓ {keys.Count} public keys are built into this app.\n") +
+                $"Fingerprint: {string.Join(", ", fingerprints)}\n" +
+                "The app uses it to check that a license is genuine. Your customers never enter it.";
+        }
+
+        /// <summary>The keys in LicenPro.PublicKey.txt: one Base64 key per line, or PEM blocks (a downloaded .pem file).</summary>
+        private static List<string> ReadKeys(string? text)
+        {
+            var content = string.Join('\n', (text ?? string.Empty).Split('\n').Select(line => line.Trim())
+                .Where(line => line.Length > 0 && !line.StartsWith('#') && line != "PASTE_YOUR_PRODUCT_PUBLIC_KEY_HERE"));
+            if (!content.Contains("-----BEGIN"))
+                return content.Split('\n', StringSplitOptions.RemoveEmptyEntries).ToList();
+
+            var keys = new List<string>();
+            var rest = content.AsSpan();
+            while (System.Security.Cryptography.PemEncoding.TryFind(rest, out var block))
+            {
+                keys.Add(rest[block.Base64Data].ToString().Replace("\n", string.Empty));
+                rest = rest[block.Location.End..];
+            }
+            return keys;
         }
 
         private const string BuiltInKeyResource = "LicenPro.PublicKey.txt";

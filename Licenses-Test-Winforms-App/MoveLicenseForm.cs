@@ -41,7 +41,7 @@ namespace Licenses_Test_Winforms_App
         /// <summary>The license key of the license that moved to this device, once the owner approved.</summary>
         public string? MovedLicenseKey { get; private set; }
 
-        /// <summary>Where the license file the server sent for this device was saved (SDK 1.16.1), or null.</summary>
+        /// <summary>Where the license file the server sent for this device was saved, or null.</summary>
         public string? MovedLicenseFile { get; private set; }
 
         /// <param name="licenseKey">The license loaded on this device, or null when none is (a new device).</param>

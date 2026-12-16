@@ -2,7 +2,7 @@
 # license key.
 #
 # 1. Copy this file to LicenPro.PublicKey.txt in the same folder (that name is git-ignored, so no key is committed).
-# 2. Replace the line below with your product's key: Dashboard > Product > Settings > RSA keys > Build into your app.
+# 2. Replace the line below with your product's key: Dashboard > Product > Settings > License signing keys (RSA) > Build into your app.
 #    To test licenses of several products with one build, put one key per line.
 # 3. Rebuild. The project embeds the file and the SDK reads it when LicenseClientOptions.PublicKey is empty.
 #
