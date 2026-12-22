@@ -190,6 +190,23 @@ namespace Licenses_Test_Winforms_App
             pnlStatus.BackColor = Color.FromArgb(220, 252, 231);
         }
 
+        /// <summary>
+        /// When the licensing server cannot be reached, an Online license keeps working for the days its product allows.
+        /// Shows until when, and lets the first good heartbeat after reconnecting say "back online".
+        /// </summary>
+        private bool ShowOfflineGraceIfAny(LicenseValidationResult? result)
+        {
+            if (result?.OfflineGraceEndsUtc is not { } until)
+                return false;
+
+            _sessionInterrupted = true;
+            UpdateStatus($"VALID — offline until {until.ToLocalTime():yyyy-MM-dd HH:mm}", Color.DarkOrange,
+                "The licensing server cannot be reached. This license keeps working without internet until then; " +
+                "connect to the internet before that date.");
+            pnlStatus.BackColor = Color.FromArgb(255, 247, 237);
+            return true;
+        }
+
         /// <summary>The server no longer lets this device use the license: say why and stop showing licensed features.</summary>
         private void ShowLicenseWithdrawn(string? message)
         {
@@ -488,8 +505,9 @@ namespace Licenses_Test_Winforms_App
                     pnlStatus.BackColor = Color.FromArgb(220, 252, 231);
 
                     // The server answers the session before the app says "valid": a license it refuses (revoked,
-                    // suspended, no free seat) shows only the refusal, never "License Valid!" first.
-                    if (!await ConnectSessionAndReportAsync())
+                    // suspended, no free seat) shows only the refusal, never "License Valid!" first. Without internet
+                    // there is no session yet; the SDK connects it once the server answers again.
+                    if (!ShowOfflineGraceIfAny(cacheResult.ValidationResult) && !await ConnectSessionAndReportAsync())
                         return;
 
                     RefreshFeaturesList();
@@ -572,6 +590,7 @@ namespace Licenses_Test_Winforms_App
                 await ReplaceLicenseClientAsync(r.Client);
                 UpdateStatus("VALID (CACHED)", Color.Green, "Cached license validated successfully.");
                 pnlStatus.BackColor = Color.FromArgb(220, 252, 231);
+                ShowOfflineGraceIfAny(r.ValidationResult);
                 RefreshFeaturesList();
                 RefreshLicenseDetailsPanel();
 
@@ -712,12 +731,13 @@ namespace Licenses_Test_Winforms_App
             if (r.IsSuccess)
             {
                 await ReplaceLicenseClientAsync(r.Client);
-                if (r.ValidationResult?.ExpiryNotice is { } exp)
+                var offline = ShowOfflineGraceIfAny(r.ValidationResult);
+                if (!offline && r.ValidationResult?.ExpiryNotice is { } exp)
                 {
                     UpdateStatus($"VALID (AUTO) — renew within {exp.WholeDaysRemaining} day(s)", Color.DarkOrange);
                     pnlStatus.BackColor = Color.FromArgb(255, 247, 237);
                 }
-                else
+                else if (!offline)
                 {
                     UpdateStatus("VALID (AUTO)", Color.Green);
                     pnlStatus.BackColor = Color.FromArgb(220, 252, 231);
